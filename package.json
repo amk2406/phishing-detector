@@ -1,0 +1,32 @@
+{
+  "name": "phishing-detector",
+  "version": "1.0.0",
+  "description": "Advanced phishing URL detector powered by Google Gemini + file-json-db",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "phishing",
+    "detector",
+    "gemini",
+    "nodejs",
+    "security"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "express-rate-limit": "^7.4.0",
+    "file-json-db": "^1.6.0",
+    "helmet": "^7.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

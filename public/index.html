@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Detector</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --safe: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 560px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0d1218;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      margin-top: 1rem;
+      width: 100%;
+      padding: 0.8rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:hover { background: #2563eb; }
+    button:active { transform: scale(0.98); }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    #result {
+      margin-top: 1.5rem;
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge.safe { background: rgba(34,197,94,0.15); color: var(--safe); }
+    .badge.suspicious { background: rgba(245,158,11,0.15); color: var(--warn); }
+    .badge.phishing, .badge.critical {
+      background: rgba(239,68,68,0.15); color: var(--danger);
+    }
+    .meta {
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .reasons {
+      margin-top: 1rem;
+      padding-left: 1.1rem;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+    .reasons li { margin-bottom: 0.25rem; }
+    .rec {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: #0d1218;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+      font-size: 0.9rem;
+    }
+    .error {
+      color: var(--danger);
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+    footer {
+      margin-top: 2.5rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>🛡️ Phishing Detector</h1>
+  <p class="subtitle">Powered by Google Gemini · rate-limited · no login required</p>
+
+  <div class="card">
+    <label for="url">URL to check</label>
+    <input type="text" id="url" placeholder="https://example-login-secure.xyz/..." autocomplete="off" />
+    <button id="checkBtn" onclick="runCheck()">Check URL</button>
+    <div id="result"></div>
+  </div>
+
+  <footer>No authentication · Bot & non-browser requests blocked · Known fakes stored in file-json-db</footer>
+
+  <script>
+    const btn = document.getElementById('checkBtn');
+    const resultEl = document.getElementById('result');
+    const urlInput = document.getElementById('url');
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runCheck();
+    });
+
+    async function runCheck() {
+      const url = urlInput.value.trim();
+      if (!url) {
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = '<p class="error">Please enter a URL.</p>';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Analyzing…';
+      resultEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          resultEl.innerHTML = `<p class="error">${data.error || 'Request failed'}</p>`;
+          resultEl.style.display = 'block';
+          return;
+        }
+
+        const level = (data.riskLevel || (data.isPhishing ? 'phishing' : 'safe')).toLowerCase();
+        const reasons = (data.reasons || []).map(r => `<li>${escapeHtml(r)}</li>`).join('');
+
+        resultEl.innerHTML = `
+          <span class="badge ${level}">${escapeHtml(level)}</span>
+          <div class="meta">
+            Confidence: <strong>${data.confidence}%</strong>
+            ${data.brandTargeted ? ` · Target brand: <strong>${escapeHtml(data.brandTargeted)}</strong>` : ''}
+            ${data.cached ? ' · <em>from cache</em>' : ' · via Gemini'}
+          </div>
+          ${reasons ? `<ul class="reasons">${reasons}</ul>` : ''}
+          ${data.recommendation ? `<div class="rec">${escapeHtml(data.recommendation)}</div>` : ''}
+        `;
+        resultEl.style.display = 'block';
+      } catch (err) {
+        resultEl.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
+        resultEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Check URL';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
