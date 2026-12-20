@@ -1,18 +1,36 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-import { analyzeWithGemini } from './gemini.js';
-import {
-  isKnownFake,
-  saveFakeLink,
-  listFakeLinks,
-  normalizeUrl,
-  extractDomain,
-} from './db.js';
-import { apiLimiter, blockBotsAndNonBrowser, requestLogger } from './middleware.js';
-
+const http = require('http');
+const express = require('express');
+const path = require('path');
+const dotenv = require('dotenv');
 dotenv.config();
+
+
+// custom modules
+const index = require('./routes/index');
+
+const app = express();
+
+// Middleware
+//app.use(cors({ origin: process.env.CLIENT_URL, }));
+//app.use(helmet());
+app.use(express.json());
+
+// Serve static files from the React app
+app.use(express.static(path.join(__dirname, 'public/static')));
+
+// API routes
+app.get('/', index);
+
+app.use((req, res, next) =>{
+  console.log(req.method, req.url, req.body)
+})
+
+// Start the server
+module.exports  = app
+
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+}

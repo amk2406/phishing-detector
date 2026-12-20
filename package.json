@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Advanced phishing URL detector powered by Google Gemini + file-json-db",
   "main": "src/server.js",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js"
