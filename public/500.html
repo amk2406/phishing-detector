@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1220"><meta name="description" content="PhishGuard encountered an unexpected server error. Please try again later.">
+<title>500 — Internal server error — PhishGuard</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--surface:#111c2e;--line:rgba(173,193,224,.13);--text:#edf3fc;--muted:#91a2bb;--primary:#7c9cff;--green:#48c69a;--amber:#f3b95f;--red:#f07883;--shadow:0 22px 70px rgba(0,0,0,.28)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f3f6fc;--surface:#fff;--line:rgba(38,57,88,.14);--text:#17243a;--muted:#64748b;--primary:#557cf2;--green:#13845f;--amber:#a96b08;--red:#c53f50;--shadow:0 18px 50px rgba(32,53,88,.10)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 10% 0,rgba(83,117,220,.16),transparent 38%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header,footer{width:min(1120px,calc(100% - 48px));margin:auto;display:flex;align-items:center;justify-content:space-between}
+header{padding:24px 0}.brand{display:flex;align-items:center;gap:11px;color:var(--text);text-decoration:none;font-weight:760;font-size:16px}.brand-mark{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#7698ff,#4c6ed9);color:white}.brand-mark svg{width:22px}.theme-btn{width:39px;height:39px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+main{width:min(650px,calc(100% - 36px));margin:auto;display:grid;justify-items:center;text-align:center;padding:55px 0 75px}.code{font-size:clamp(76px,15vw,130px);line-height:1;font-weight:850;letter-spacing:-.085em;color:var(--primary);text-shadow:0 14px 45px rgba(85,124,242,.13)}.symbol{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;margin:0 0 23px;background:rgba(124,156,255,.11);color:var(--primary)}.symbol svg{width:36px;height:36px}h1{font-size:clamp(25px,5vw,34px);letter-spacing:-1px;margin:18px 0 9px}p{max-width:500px;color:var(--muted);margin:0;font-size:14px}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:28px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:11px 17px;border-radius:11px;font-size:13px;font-weight:700}.btn-primary{background:linear-gradient(135deg,#718fff,#4d70e4);color:#fff;box-shadow:0 8px 22px rgba(77,112,228,.22)}.btn-secondary{border:1px solid var(--line);background:var(--surface);color:var(--text)}.tip{margin-top:25px;padding:12px 15px;border:1px solid var(--line);background:rgba(17,28,46,.45);border-radius:12px;color:var(--muted);font-size:11px;text-align:left;max-width:480px;width:100%}:root[data-theme="light"] .tip{background:rgba(255,255,255,.7)}
+footer{padding:18px 0 25px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;gap:15px}footer a{color:var(--muted);text-decoration:none}
+@media(max-width:520px){header,footer{width:calc(100% - 32px)}main{padding:35px 0 55px}.actions{width:100%}.btn{flex:1}footer{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 19 5.5v5.7c0 4.6-2.9 8.1-7 10-4.1-1.9-7-5.4-7-10V5.5l7-2.7Z"/><path d="m8.7 12.1 2.1 2.1 4.6-4.8"/></svg></span>PhishGuard</a>
+  <button class="theme-btn" id="themeToggle" type="button" aria-label="Switch theme" title="Switch theme"><svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></svg></button>
+</header>
+<main>
+  <div class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg></div>
+  <div class="code">500</div>
+  <h1>Internal server error</h1>
+  <p>Something went wrong on our end while processing your request. The service may be temporarily unavailable, but your request has not been completed.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/">Return to PhishGuard</a>
+    <a class="btn btn-secondary" href="javascript:location.reload()">Try again</a>
+  </div>
+  <div class="tip">Please try again in a little while. If the problem continues, contact the service administrator. Do not share passwords, API keys, or other sensitive information when reporting the issue.</div>
+</main>
+<footer><span>© <span id="year"></span> PhishGuard · Cybersecurity awareness project</span><a href="/">Home</a></footer>
+<script>
+(() => {
+  const btn = document.getElementById("themeToggle");
+  const icon = document.getElementById("themeIcon");
+  function setTheme(theme) {
+    const light = theme === "light";
+    document.documentElement.dataset.theme = theme;
+    btn.setAttribute("aria-label", light ? "Switch to dark theme" : "Switch to light theme");
+    icon.innerHTML = light
+      ? '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
+  }
+  let theme = "dark";
+  try { theme = localStorage.getItem("phishguard-theme") || "dark"; } catch {}
+  setTheme(theme === "light" ? "light" : "dark");
+  btn.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    setTheme(next);
+    try { localStorage.setItem("phishguard-theme", next); } catch {}
+  });
+})();
+</script>
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+</body></html>

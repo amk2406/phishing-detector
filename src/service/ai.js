@@ -1,7 +1,10 @@
 
-import { GoogleGenAI } from "@google/genai";
+const { GoogleGenAI } = require("@google/genai");
 
-export class AIError extends Error {
+/**
+ * Custom AI service error.
+ */
+class AIError extends Error {
   constructor(message, status = 500, details = null) {
     super(message);
     this.name = "AIError";
@@ -10,7 +13,10 @@ export class AIError extends Error {
   }
 }
 
-export class AI {
+/**
+ * Gemini AI service.
+ */
+class AI {
   constructor({
     apiKey = process.env.GEMINI_API_KEY,
     model = process.env.GEMINI_MODEL || "gemini-3.8-flash",
@@ -116,10 +122,7 @@ export class AI {
       );
     }
 
-    if (
-      typeof content !== "string" ||
-      !content.trim()
-    ) {
+    if (typeof content !== "string" || !content.trim()) {
       throw new AIError("Content is required.", 400);
     }
 
@@ -194,3 +197,9 @@ REQUIREMENTS:
     };
   }
 }
+
+// CommonJS exports
+module.exports = {
+  AI,
+  AIError
+};
