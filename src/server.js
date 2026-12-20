@@ -12,8 +12,8 @@ const index = require('./routes/index');
 const {AI} = require('./service/ai')
 // config the ai
 const ai = new AI({
-    apiKey: process.env.GEMINI_API_KEY,
-    model: process.env.GEMINI_MODEL || 'gemini-pro',
+    apiKey: process.env.GROQ_API_KEY,
+    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
     temperature: 0.7,
     maxOutputTokens: 1024,
     systemInstruction: require('./service/instruction/phishing')
@@ -37,6 +37,14 @@ app.use((req, res, next) =>{
   next()
 })
 
+app.use(ratelimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 15, // limit each IP to 15 requests per windowMs,
+  handler: (req, res) =>{
+    return res.status(429).sendFile(path.resolve('public', '429.html'))
+  }
+}))
+
 // API routes
 app.get('/', index);
 
@@ -48,13 +56,14 @@ app.use(ai.middleware());
 
 app.post('/api/analyze', limiter, require('./service/validate-body'), async (req, res, next) =>{
     try {
-    
+      
         const result = await req.ai.analyzePhishing(
             req.validated.content,
             req.validated.type
         );
-
-        console.log(result)
+        
+        // to see the response
+        console.log(result) 
 
         res.json({
           success: true,

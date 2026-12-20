@@ -1,5 +1,5 @@
 
-const { GoogleGenAI } = require("@google/genai");
+const Groq = require("groq-sdk");
 
 /**
  * Custom AI service error.
@@ -14,21 +14,21 @@ class AIError extends Error {
 }
 
 /**
- * Gemini AI service.
+ * Groq AI service.
  */
 class AI {
   constructor({
-    apiKey = process.env.GEMINI_API_KEY,
-    model = process.env.GEMINI_MODEL || "gemini-3.8-flash",
+    apiKey = process.env.GROQ_API_KEY,
+    model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
     temperature = 0.2,
     maxOutputTokens = 2048,
     systemInstruction = "You are a helpful AI assistant."
   } = {}) {
     if (!apiKey) {
-      throw new Error("Gemini API key is required.");
+      throw new Error("Groq API key is required.");
     }
 
-    this.client = new GoogleGenAI({ apiKey });
+    this.client = new Groq({ apiKey });
 
     this.model = model;
     this.temperature = temperature;
@@ -45,31 +45,38 @@ class AI {
     }
 
     try {
-      const config = {
-        systemInstruction:
-          options.systemInstruction ?? this.systemInstruction,
+      const response = await this.client.chat.completions.create({
+        model: options.model || this.model,
+
+        messages: [
+          {
+            role: "system",
+            content:
+              options.systemInstruction ?? this.systemInstruction
+          },
+          {
+            role: "user",
+            content: prompt
+          }
+        ],
 
         temperature:
           options.temperature ?? this.temperature,
 
-        maxOutputTokens:
-          options.maxOutputTokens ?? this.maxOutputTokens
-      };
+        max_completion_tokens:
+          options.maxOutputTokens ?? this.maxOutputTokens,
 
-      if (options.json) {
-        config.responseMimeType = "application/json";
-      }
-
-      const response = await this.client.models.generateContent({
-        model: options.model ?? this.model,
-        contents: prompt,
-        config
+        ...(options.json && {
+          response_format: {
+            type: "json_object"
+          }
+        })
       });
 
-      const text = response.text;
+      const text = response.choices?.[0]?.message?.content;
 
       if (typeof text !== "string" || !text.trim()) {
-        throw new AIError("Gemini returned an empty response.");
+        throw new AIError("Groq returned an empty response.");
       }
 
       return text.trim();
@@ -82,7 +89,7 @@ class AI {
       const status = Number(error.status) || 502;
 
       throw new AIError(
-        error.message || "Gemini request failed.",
+        error.message || "Groq request failed.",
         status >= 400 && status <= 599 ? status : 502
       );
     }
@@ -107,7 +114,7 @@ class AI {
     try {
       return JSON.parse(result);
     } catch {
-      throw new AIError("Gemini returned invalid JSON.");
+      throw new AIError("Groq returned invalid JSON.");
     }
   }
 
@@ -169,6 +176,8 @@ REQUIREMENTS:
     ];
 
     if (
+      !result ||
+      typeof result !== "object" ||
       !classifications.includes(result.classification) ||
       !Number.isInteger(result.risk_score) ||
       result.risk_score < 0 ||
@@ -198,7 +207,6 @@ REQUIREMENTS:
   }
 }
 
-// CommonJS exports
 module.exports = {
   AI,
   AIError
