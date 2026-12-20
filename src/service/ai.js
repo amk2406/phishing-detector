@@ -237,16 +237,7 @@ REQUIREMENTS:
     }
 
     if (errors.length > 0) {
-    /**
-      throw new AIError(
-        "Invalid phishing analysis response.",
-        502,
-        {
-          errors,
-          result
-        }
-      );
-      */
+    
      return result;
     }
 
