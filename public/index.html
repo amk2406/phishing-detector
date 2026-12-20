@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101827">
+  <meta name="theme-color" content="#0b1220" id="themeColorMeta">
   <meta name="description" content="PhishGuard helps assess suspicious emails and URLs using AI-assisted phishing analysis.">
   <title>PhishGuard — Phishing Detector</title>
   <style>
@@ -25,6 +25,56 @@
       --shadow: 0 22px 70px rgba(0,0,0,.28);
       --radius: 18px;
     }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f6fc;
+      --surface: #ffffff;
+      --surface-2: #edf2fa;
+      --surface-3: #e4ebf6;
+      --line: rgba(38, 57, 88, .14);
+      --text: #17243a;
+      --muted: #64748b;
+      --primary: #557cf2;
+      --primary-strong: #4167df;
+      --cyan: #168f91;
+      --green: #13845f;
+      --amber: #a96b08;
+      --red: #c53f50;
+      --shadow: 0 18px 50px rgba(32, 53, 88, .10);
+    }
+    :root[data-theme="light"] body {
+      background:
+        radial-gradient(ellipse at 8% -10%, rgba(83,117,220,.10), transparent 34%),
+        radial-gradient(ellipse at 100% 10%, rgba(48,174,168,.07), transparent 30%), var(--bg);
+    }
+    :root[data-theme="light"] .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(249,251,255,.98));
+    }
+    :root[data-theme="light"] .status,
+    :root[data-theme="light"] .icon-btn { background: rgba(255,255,255,.8); }
+    :root[data-theme="light"] .tabs { background:#edf2fa; }
+    :root[data-theme="light"] .tab[aria-selected="true"] {
+      background:#dfe8ff; box-shadow:inset 0 0 0 1px rgba(85,124,242,.15);
+    }
+    :root[data-theme="light"] .field-label { color:#293a55; }
+    :root[data-theme="light"] textarea {
+      background:#f8faff; color:var(--text); border-color:rgba(38,57,88,.18);
+    }
+    :root[data-theme="light"] textarea::placeholder { color:#8b98ab; }
+    :root[data-theme="light"] .step-num { background:#e7edfb; color:#4565bc; }
+    :root[data-theme="light"] .notice {
+      background:rgba(243,185,95,.12); color:#79551b; border-color:rgba(169,107,8,.2);
+    }
+    :root[data-theme="light"] .notice strong { color:#80540d; }
+    :root[data-theme="light"] .result { background:rgba(240,245,253,.9); }
+    :root[data-theme="light"] .reason-list li { color:#34445d; }
+    :root[data-theme="light"] .meter { background:#dce4f1; }
+    :root[data-theme="light"] .classification.safe { color:#13845f; }
+    :root[data-theme="light"] .classification.suspicious { color:#a96b08; }
+    :root[data-theme="light"] .classification.phishing { color:#c53f50; }
+    :root[data-theme="light"] .toast { background:#fff; color:#17243a; border-color:rgba(38,57,88,.15); }
+
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100vh; background:
@@ -135,6 +185,9 @@
       </a>
       <div class="top-actions">
         <span class="status"><span class="status-dot"></span> Analysis service interface</span>
+        <button class="icon-btn" type="button" id="themeToggle" aria-label="Switch to light theme" title="Switch theme">
+          <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        </button>
         <button class="icon-btn" type="button" id="helpBtn" aria-label="Show help" title="How it works">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.7c-1.1 1-1.9 1.4-1.9 3M12 17.2h.01" stroke-linecap="round"/></svg>
         </button>
@@ -254,6 +307,33 @@
       window.clearTimeout(showToast.timer);
       showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2600);
     }
+
+
+    // Theme preference is saved locally in this browser.
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeMeta = document.getElementById("themeColorMeta");
+
+    function applyTheme(theme) {
+      const isLight = theme === "light";
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+      themeToggle.title = isLight ? "Switch to dark theme" : "Switch to light theme";
+      themeIcon.innerHTML = isLight
+        ? '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
+      themeMeta.content = isLight ? "#f3f6fc" : "#0b1220";
+    }
+
+    let savedTheme = "dark";
+    try { savedTheme = localStorage.getItem("phishguard-theme") || "dark"; } catch {}
+    applyTheme(savedTheme === "light" ? "light" : "dark");
+
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      applyTheme(next);
+      try { localStorage.setItem("phishguard-theme", next); } catch {}
+    });
 
     function setMode(nextMode) {
       mode = nextMode;
