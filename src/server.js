@@ -1,121 +1,152 @@
-const http = require('http');
-const express = require('express');
-const path = require('path');
-const dotenv = require('dotenv');
-const ratelimit = require('express-rate-limit');
+
+const express = require("express");
+const path = require("path");
+const dotenv = require("dotenv");
+const { rateLimit } = require("express-rate-limit");
+
 dotenv.config();
 
+// Custom modules
+const index = require("./routes/index");
+const { AI } = require("./service/ai");
 
-// custom modules
-const index = require('./routes/index');
-
-const {AI} = require('./service/ai')
-// config the ai
+// Initialize AI once
 const ai = new AI({
-    apiKey: process.env.GROQ_API_KEY,
-    model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-    temperature: 0.7,
-    maxOutputTokens: 1024,
-    systemInstruction: require('./service/instruction/phishing')
+  apiKey: process.env.GROQ_API_KEY,
+  model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+  temperature: 0.2,
+  maxOutputTokens: 1024,
+  systemInstruction: require("./service/instruction/phishing")
 });
 
-console.log('AI initialized with model:', ai.model);
+console.log("AI initialized with model:", ai.model);
 
 const app = express();
 
+// Paths
+const PUBLIC_DIR = path.resolve("public");
 
 // Middleware
-//app.use(cors({ origin: process.env.CLIENT_URL, }));
-//app.use(helmet());
-app.use(express.json());
+app.use(express.json({ limit: "32kb" }));
 
-// Serve static files from the React app
-app.use(express.static(path.join(__dirname, 'public/static')));
+// Serve static files
+app.use(express.static(path.join(PUBLIC_DIR, "static")));
 
-app.use((req, res, next) =>{
-  console.log(req.method, req.url, req.body)
-  next()
-})
-
-app.use(ratelimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 15, // limit each IP to 15 requests per windowMs,
-  handler: (req, res) =>{
-    return res.status(429).sendFile(path.resolve('public', '429.html'))
-  }
-}))
-
-// API routes
-app.get('/', index);
-
-const limiter = ratelimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 15 // limit each IP to 15 requests per windowMs
-});
+// Attach AI to requests
 app.use(ai.middleware());
 
-app.post('/api/analyze', limiter, require('./service/validate-body'), async (req, res, next) =>{
-    try {
-      
-        const result = await req.ai.analyzePhishing(
-            req.validated.content,
-            req.validated.type
-        );
-        
-        // to see the response
-        console.log(result) 
-
-        res.json({
-          success: true,
-          data: result
-        });
-    } catch (error) {
-      console.log(error)
-      next(error)
-    }
+// General request logging (avoid logging submitted content)
+app.use((req, res, next) => {
+  console.log(`${req.method} ${req.originalUrl}`);
+  next();
 });
 
+// API rate limiter
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
 
-app.use((req, res, next) => {
-  try {
-    if (req.method.toLowerCase() === 'get') {
-      // Handle GET requests
-      return res.status(404).sendFile(path.resolve('public', '404.html'));
-    } else {
-      return res.status(404).json({
-        success: false,
-        error: "Invalid request method.",
-        field: "method"
-      });
-    }
-  } catch (error) {
-    next(error);
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      error: "Too many requests. Please try again later."
+    });
   }
-})
+});
 
+// Routes
+app.get("/", index);
 
+app.post(
+  "/api/analyze",
+  apiLimiter,
+  require("./service/validate-body"),
+  async (req, res, next) => {
+    try {
+      const { content, type } = req.validated;
+
+      const result = await req.ai.analyzePhishing(content, type);
+  
+      res.json({
+        success: true,
+        data: result
+      });
+
+    } catch (error) {
+      console.log("\n========== GROQ ERROR ==========");
+      console.error(error);
+      console.log("=================================\n");
+      next(error);
+    }
+  }
+);
+
+// 404 handler
+app.use((req, res) => {
+  if (req.originalUrl.startsWith("/api/")) {
+    return res.status(404).json({
+      success: false,
+      error: "API endpoint not found."
+    });
+  }
+
+  if (req.method === "GET") {
+    return res.status(404).sendFile(
+      path.join(PUBLIC_DIR, "404.html")
+    );
+  }
+
+  return res.status(404).json({
+    success: false,
+    error: "Resource not found."
+  });
+});
+
+// Central error handler
 app.use((err, req, res, next) => {
-  try {
-    if (req.method.toLowerCase() === 'get') {
-      // Handle GET requests
-      return res.status(404).sendFile(path.resolve('public', '500.html'));
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: "Internal server error.",
-        field: "server"
-      });
-    }
-  } catch (error) {
-    next(error);
+  console.error("Application error:", err);
+
+  if (res.headersSent) {
+    return next(err);
   }
-})
 
-// Start the server
-module.exports  = app
+  const status = Number(err.statusCode || err.status);
 
+  const httpStatus =
+    Number.isInteger(status) && status >= 400 && status <= 599
+      ? status
+      : 500;
+
+  // API errors always return JSON
+  if (req.originalUrl.startsWith("/api/")) {
+    return res.status(httpStatus).json({
+      success: false,
+      error:
+        httpStatus === 500
+          ? "Internal server error."
+          : err.message
+    });
+  }
+
+  // Website errors
+  if (req.method === "GET" && httpStatus === 500) {
+    return res.status(500).sendFile(
+      path.join(PUBLIC_DIR, "500.html")
+    );
+  }
+
+  return res.status(httpStatus).send("Request failed.");
+});
+
+// Export app for Vercel or other hosting platforms
+module.exports = app;
+
+// Start local server
 if (!process.env.VERCEL) {
   const PORT = process.env.PORT || 5000;
+
   app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
   });
