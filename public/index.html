@@ -92,6 +92,16 @@
     .brand-name { font-size:17px; font-weight:750; letter-spacing:-.4px; }
     .brand-sub { display:block; margin-top:-3px; color:var(--muted); font-size:11px; letter-spacing:.12em; text-transform:uppercase; }
     .top-actions { display:flex; align-items:center; gap:10px; }
+    .page-link {
+      display:inline-flex; align-items:center; justify-content:center;
+      min-height:42px; padding:9px 16px; border:1px solid var(--line);
+      border-radius:12px; color:var(--text); background:var(--surface);
+      text-decoration:none; font-size:14px; font-weight:700;
+    }
+    .page-link:hover, .page-link:focus-visible {
+      border-color:var(--primary); color:var(--primary);
+      outline:3px solid rgba(124,156,255,.2); outline-offset:2px;
+    }
     .status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; padding:9px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(17,28,46,.55); }
     .status-dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 0 4px rgba(72,198,154,.1); }
     .icon-btn { width:38px; height:38px; border:1px solid var(--line); border-radius:12px; color:var(--muted); background:var(--surface); display:grid; place-items:center; }
@@ -166,6 +176,7 @@
     @media (max-width:850px) { .layout { grid-template-columns:1fr; } .side { grid-template-columns:1fr 1fr; } }
     @media (max-width:600px) {
       .shell { padding:17px 15px 35px; } .topbar { padding-bottom:15px; } .status { display:none; }
+      .page-link { min-height:40px; padding:8px 13px; }
       .hero { padding:23px 0 22px; } h1 { letter-spacing:-1.4px; }
       .analyzer { padding:17px; } .panel-head { margin-bottom:15px; }
       .side { grid-template-columns:1fr; } .controls { align-items:stretch; } .primary-btn { flex:1; }
@@ -177,13 +188,14 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="PhishGuard home">
+      <a class="brand" href="/" aria-label="PhishGuard home">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 19 5.5v5.7c0 4.6-2.9 8.1-7 10-4.1-1.9-7-5.4-7-10V5.5l7-2.7Z" stroke="white" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.7 12.1 2.1 2.1 4.6-4.8" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </span>
         <span><span class="brand-name">PhishGuard</span><span class="brand-sub">AI security assistant</span></span>
       </a>
       <div class="top-actions">
+        <a class="page-link" href="/about" aria-label="Read about the PhishGuard project">About</a>
         <span class="status"><span class="status-dot"></span> Analysis service interface</span>
         <button class="icon-btn" type="button" id="themeToggle" aria-label="Switch to light theme" title="Switch theme">
           <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
@@ -264,7 +276,7 @@
 
     <footer class="bottom">
       <span>© <span id="year"></span> PhishGuard · Cybersecurity awareness project</span>
-      <div class="bottom-links"><a href="#" id="privacyLink">Privacy</a><a href="#" id="aboutLink">About this project</a></div>
+      <div class="bottom-links"><a href="#" id="privacyLink">Privacy</a><a href="/about.html">About this project</a></div>
     </footer>
   </main>
   <div class="toast" id="toast" role="status"></div>
@@ -551,10 +563,6 @@ function renderResult(response) {
     document.getElementById("privacyLink").addEventListener("click", event => {
       event.preventDefault();
       showToast("Add your privacy policy URL when your backend's data practices are finalized.");
-    });
-    document.getElementById("aboutLink").addEventListener("click", event => {
-      event.preventDefault();
-      showToast("PhishGuard is an educational phishing-awareness countermeasure project.");
     });
     document.getElementById("year").textContent = new Date().getFullYear();
   </script>

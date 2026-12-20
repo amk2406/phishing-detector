@@ -8,6 +8,7 @@ dotenv.config();
 
 // Custom modules
 const index = require("./routes/index");
+const about = require("./routes/about");
 const { AI } = require("./service/ai");
 
 // Initialize AI once
@@ -60,7 +61,7 @@ const apiLimiter = rateLimit({
 
 // Routes
 app.get("/", index);
-
+app.get("/about", about);
 app.post(
   "/api/analyze",
   apiLimiter,
