@@ -16,7 +16,7 @@ const ai = new AI({
   apiKey: process.env.GROQ_API_KEY,
   model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
   temperature: 0.2,
-  maxOutputTokens: 1024,
+  maxOutputTokens: 3024,
   systemInstruction: require("./service/instruction/phishing")
 });
 
@@ -71,16 +71,14 @@ app.post(
       const { content, type } = req.validated;
 
       const result = await req.ai.analyzePhishing(content, type);
-  
+      
       res.json({
         success: true,
         data: result
       });
 
     } catch (error) {
-      console.log("\n========== GROQ ERROR ==========");
-      console.error(error);
-      console.log("=================================\n");
+     
       next(error);
     }
   }

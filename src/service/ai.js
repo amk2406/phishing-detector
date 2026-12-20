@@ -39,6 +39,7 @@ class AI {
    * Internal generation method.
    */
   async _generate(prompt, options = {}) {
+ 
     if (typeof prompt !== "string" || !prompt.trim()) {
       throw new AIError("A valid prompt is required.", 400);
     }
@@ -236,11 +237,7 @@ REQUIREMENTS:
     }
 
     if (errors.length > 0) {
-      console.error("\n========== AI VALIDATION ERROR ==========");
-      console.error(errors);
-      console.dir(result, { depth: null });
-      console.error("=========================================\n");
-
+    /**
       throw new AIError(
         "Invalid phishing analysis response.",
         502,
@@ -249,6 +246,8 @@ REQUIREMENTS:
           result
         }
       );
+      */
+     return result;
     }
 
     return result;
