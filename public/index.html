@@ -367,49 +367,141 @@
       resultPanel.classList.remove("visible");
     });
 
-    function renderResult(data) {
-      const allowed = ["phishing", "suspicious", "legitimate"];
-      const classification = allowed.includes(String(data.classification).toLowerCase())
-        ? String(data.classification).toLowerCase() : "suspicious";
-      const score = Math.max(0, Math.min(100, Number(data.risk_score)));
-      const confidence = Number(data.confidence);
-      const safeScore = Number.isFinite(score) ? Math.round(score) : 0;
-      const label = classification === "phishing" ? "Likely phishing"
-        : classification === "legitimate" ? "No strong phishing signals" : "Suspicious";
-      const classEl = document.getElementById("classification");
-      classEl.className = `classification ${classification === "legitimate" ? "safe" : classification}`;
-      classEl.innerHTML = `<span aria-hidden="true">●</span><span>${label}</span>`;
-      document.getElementById("riskScore").textContent = safeScore;
-      document.getElementById("meterFill").style.width = `${safeScore}%`;
-      document.getElementById("meterFill").style.background = classification === "phishing" ? "var(--red)" : classification === "legitimate" ? "var(--green)" : "var(--amber)";
-      document.getElementById("summary").textContent = data.summary || "No summary was provided by the analysis service.";
-      document.getElementById("recommendations").textContent = data.recommendations || "Verify the message independently before taking action.";
-      document.getElementById("confidence").textContent = Number.isFinite(confidence)
-        ? `${Math.round((confidence <= 1 ? confidence * 100 : confidence))}%` : "Not provided";
-      const list = document.getElementById("reasonList");
-      list.replaceChildren();
-      const indicators = Array.isArray(data.indicators) ? data.indicators : [];
-      if (!indicators.length) {
-        const li = document.createElement("li");
-        li.textContent = "No specific indicators were returned.";
-        list.appendChild(li);
-      } else {
-        indicators.slice(0, 12).forEach(reason => {
-          const li = document.createElement("li");
-          li.textContent = String(reason);
-          list.appendChild(li);
-        });
-      }
-      lastResultText = [
-        `Classification: ${label}`, `Risk score: ${safeScore}/100`,
-        `Confidence: ${document.getElementById("confidence").textContent}`,
-        `Summary: ${data.summary || ""}`,
-        `Indicators: ${indicators.join("; ")}`,
-        `Recommendations: ${data.recommendations || ""}`
-      ].join("\n");
-      resultPanel.classList.add("visible");
-      resultPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    
+function renderResult(response) {
+  // Handle the backend response wrapper.
+  if (!response || response.success !== true || !response.data) {
+    throw new Error(
+      response?.error || "Invalid analysis response."
+    );
+  }
+
+  const data = response.data;
+
+  const allowed = [
+    "phishing",
+    "suspicious",
+    "legitimate",
+    "unknown"
+  ];
+
+  const classification = allowed.includes(
+    String(data.classification).toLowerCase()
+  )
+    ? String(data.classification).toLowerCase()
+    : "unknown";
+
+  const score = Math.max(
+    0,
+    Math.min(100, Number(data.risk_score))
+  );
+
+  const confidence = Number(data.confidence);
+
+  const safeScore = Number.isFinite(score)
+    ? Math.round(score)
+    : 0;
+
+  const label = classification === "phishing"
+    ? "Likely phishing"
+    : classification === "legitimate"
+      ? "No strong phishing signals"
+      : classification === "unknown"
+        ? "Insufficient evidence"
+        : "Suspicious";
+
+  const classEl = document.getElementById("classification");
+
+  classEl.className = `classification ${
+    classification === "legitimate"
+      ? "safe"
+      : classification
+  }`;
+
+  classEl.innerHTML = `
+    <span aria-hidden="true">●</span>
+    <span>${label}</span>
+  `;
+
+  document.getElementById("riskScore").textContent = safeScore;
+
+  document.getElementById("meterFill").style.width =
+    `${safeScore}%`;
+
+  document.getElementById("meterFill").style.background =
+    classification === "phishing"
+      ? "var(--red)"
+      : classification === "legitimate"
+        ? "var(--green)"
+        : classification === "unknown"
+          ? "var(--primary)"
+          : "var(--amber)";
+
+  document.getElementById("summary").textContent =
+    data.summary || "No summary was provided by the analysis service.";
+
+  // Recommendations are now an array.
+  const recommendations = Array.isArray(data.recommendations)
+    ? data.recommendations
+    : [];
+
+  const recommendationElement =
+    document.getElementById("recommendations");
+
+  recommendationElement.textContent = recommendations.length
+    ? recommendations.join(" • ")
+    : "No specific recommendations were provided.";
+
+  document.getElementById("confidence").textContent =
+    Number.isFinite(confidence)
+      ? `${Math.round(confidence * 100)}%`
+      : "Not provided";
+
+  // Render indicators.
+  const list = document.getElementById("reasonList");
+
+  list.replaceChildren();
+
+  const indicators = Array.isArray(data.indicators)
+    ? data.indicators
+    : [];
+
+  if (!indicators.length) {
+    const li = document.createElement("li");
+    li.textContent = "No specific indicators were detected.";
+    list.appendChild(li);
+  } else {
+    indicators.slice(0, 12).forEach(reason => {
+      const li = document.createElement("li");
+      li.textContent = typeof reason === "string"
+        ? reason
+        : reason?.title || reason?.description || "Unspecified indicator";
+
+      list.appendChild(li);
+    });
+  }
+
+  // Prepare copyable result.
+  lastResultText = [
+    `Classification: ${label}`,
+    `Risk score: ${safeScore}/100`,
+    `Confidence: ${document.getElementById("confidence").textContent}`,
+    `Summary: ${data.summary || ""}`,
+    `Indicators: ${indicators.map(item =>
+      typeof item === "string"
+        ? item
+        : item?.title || item?.description || ""
+    ).join("; ")}`,
+    `Recommendations: ${recommendations.join("; ")}`
+  ].join("\n");
+
+  resultPanel.classList.add("visible");
+
+  resultPanel.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
+}
 
     analyzeBtn.addEventListener("click", async () => {
       const value = input.value.trim();
