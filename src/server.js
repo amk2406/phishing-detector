@@ -127,9 +127,14 @@ app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });
 });
 
-app.listen(PORT, () => {
-  console.log(`\n🛡️  Phishing Detector running on http://localhost:${PORT}`);
-  console.log(`   POST /api/check          { "url": "https://..." }`);
-  console.log(`   GET  /api/fake-links     list known phishing links`);
-  console.log(`   GET  /health\n`);
-});
+
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n🛡️  Phishing Detector running on http://localhost:${PORT}`);
+    console.log(`   POST /api/check          { "url": "https://..." }`);
+    console.log(`   GET  /api/fake-links     list known phishing links`);
+    console.log(`   GET  /health\n`);
+  });
+}
