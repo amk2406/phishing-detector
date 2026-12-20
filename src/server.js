@@ -29,7 +29,7 @@ const PUBLIC_DIR = path.resolve("public");
 
 
 // Middleware
-app.set("trust proxy", true); // Trust reverse proxies (e.g., Vercel)
+app.set("trust proxy", 1); // Trust reverse proxies (e.g., Vercel)
 app.use(express.json({ limit: "32kb" }));
 
 // Serve static files
